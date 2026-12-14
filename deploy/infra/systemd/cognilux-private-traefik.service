@@ -1,0 +1,11 @@
+[Unit]
+Description=Inicia Traefik após disponibilização do Tailscale
+Wants=tailscaled.service docker.service
+After=tailscaled.service docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/cognilux/start-private-traefik
+
+[Install]
+WantedBy=multi-user.target

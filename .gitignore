@@ -19,6 +19,9 @@ playwright-report/
 .env
 .env.*
 deploy/infra/secrets/
+deploy/config.env
+__pycache__/
+*.pyc
 
 # Editor directories and files
 .vscode/*

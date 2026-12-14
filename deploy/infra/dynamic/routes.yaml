@@ -1,13 +1,19 @@
 http:
   routers:
+    portainer-private:
+      rule: Host(`{{ env "PORTAINER_DOMAIN" }}`)
+      entryPoints: [private]
+      service: portainer-private
+      tls:
+        certResolver: private
     dp-prod:
-      rule: Host(`dp.cognilux.cloud`)
+      rule: Host(`{{ env "PRODUCTION_DOMAIN" }}`)
       entryPoints: [websecure]
       service: dp-prod
       tls:
         certResolver: le
     dp-staging:
-      rule: Host(`dp-staging.cognilux.cloud`)
+      rule: Host(`{{ env "STAGING_DOMAIN" }}`)
       entryPoints: [websecure]
       service: dp-staging
       middlewares: [staging-auth]
@@ -18,11 +24,15 @@ http:
       basicAuth:
         usersFile: /etc/traefik/secrets/staging.htpasswd
   services:
+    portainer-private:
+      loadBalancer:
+        servers:
+          - url: http://portainer:9000
     dp-prod:
       loadBalancer:
         servers:
-          - url: http://dp-prod:80
+          - url: 'http://{{ env "PRODUCTION_GATEWAY" }}:{{ env "PRODUCTION_PORT" }}'
     dp-staging:
       loadBalancer:
         servers:
-          - url: http://dp-staging:80
+          - url: 'http://{{ env "STAGING_GATEWAY" }}:{{ env "STAGING_PORT" }}'

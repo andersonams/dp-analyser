@@ -1,0 +1,7 @@
+services:
+  app:
+    image: ${STAGING_IMAGE:?defina STAGING_IMAGE}
+    restart: unless-stopped
+    mem_limit: 128m
+    ports:
+      - "${STAGING_GATEWAY:?defina STAGING_GATEWAY}:${STAGING_PORT:?defina STAGING_PORT}:80"

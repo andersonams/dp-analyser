@@ -1,34 +1,69 @@
 services:
   traefik:
-    image: traefik:v3.8
+    image: ${TRAEFIK_IMAGE:?defina TRAEFIK_IMAGE}
     restart: unless-stopped
     command:
       - --providers.file.directory=/etc/traefik/dynamic
       - --providers.file.watch=true
       - --entrypoints.web.address=:80
       - --entrypoints.websecure.address=:443
+      - --entrypoints.private.address=:9444
+      - --certificatesresolvers.private.acme.storage=/certificates/private-acme.json
+      - --certificatesresolvers.private.acme.dnschallenge.provider=hostinger
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --certificatesresolvers.le.acme.storage=/certificates/acme.json
       - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
+    environment:
+      HOSTINGER_API_TOKEN_FILE: /etc/traefik/secrets/hostinger-api-token
+      PORTAINER_DOMAIN: ${PORTAINER_DOMAIN:?defina PORTAINER_DOMAIN}
+      PRODUCTION_DOMAIN: ${PRODUCTION_DOMAIN:?defina PRODUCTION_DOMAIN}
+      STAGING_DOMAIN: ${STAGING_DOMAIN:?defina STAGING_DOMAIN}
+      PRODUCTION_GATEWAY: ${PRODUCTION_GATEWAY:?defina PRODUCTION_GATEWAY}
+      STAGING_GATEWAY: ${STAGING_GATEWAY:?defina STAGING_GATEWAY}
+      PRODUCTION_PORT: ${PRODUCTION_PORT:?defina PRODUCTION_PORT}
+      STAGING_PORT: ${STAGING_PORT:?defina STAGING_PORT}
     ports:
       - "80:80"
-      - "443:443"
+      - "${PUBLIC_IPV4:?defina PUBLIC_IPV4}:443:443"
+      - "[${PUBLIC_IPV6:?defina PUBLIC_IPV6}]:443:443"
+      - "${TAILSCALE_IPV4:?defina TAILSCALE_IPV4}:443:9444"
     volumes:
       - ./dynamic:/etc/traefik/dynamic:ro
       - ./secrets:/etc/traefik/secrets:ro
       - traefik_certificates:/certificates
-    networks: [prod_proxy, staging_proxy]
+    networks: [default, prod_proxy, staging_proxy]
   portainer:
-    image: portainer/portainer-ce:lts
+    image: ${PORTAINER_IMAGE:?defina PORTAINER_IMAGE}
     restart: unless-stopped
+    env_file:
+      - ./secrets/agent.env
+    networks: [default, agents]
     ports:
       - "127.0.0.1:9443:9443"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
+  agent-staging:
+    image: ${AGENT_IMAGE:?defina AGENT_IMAGE}
+    restart: unless-stopped
+    env_file:
+      - ./secrets/agent.env
+    networks: [agents]
+    volumes:
+      - /home/dp-staging/.local/share/portainer-socket:/var/run:ro
+      - /home/dp-staging/.local/share/docker/volumes:/var/lib/docker/volumes
+  agent-producao:
+    image: ${AGENT_IMAGE:?defina AGENT_IMAGE}
+    restart: unless-stopped
+    env_file:
+      - ./secrets/agent.env
+    networks: [agents]
+    volumes:
+      - /home/dp-producao/.local/share/portainer-socket:/var/run:ro
+      - /home/dp-producao/.local/share/docker/volumes:/var/lib/docker/volumes
   netdata:
-    image: netdata/netdata:stable
+    image: ${NETDATA_IMAGE:?defina NETDATA_IMAGE}
     restart: unless-stopped
     hostname: cognilux-vps
     pid: host
@@ -54,7 +89,17 @@ volumes:
   netdata_lib:
   netdata_cache:
 networks:
+  agents:
+    internal: true
   prod_proxy:
     name: prod_proxy
+    ipam:
+      config:
+        - subnet: ${PRODUCTION_SUBNET:?defina PRODUCTION_SUBNET}
+          gateway: ${PRODUCTION_GATEWAY:?defina PRODUCTION_GATEWAY}
   staging_proxy:
     name: staging_proxy
+    ipam:
+      config:
+        - subnet: ${STAGING_SUBNET:?defina STAGING_SUBNET}
+          gateway: ${STAGING_GATEWAY:?defina STAGING_GATEWAY}

@@ -1,0 +1,6 @@
+services:
+  app:
+    image: ${PRODUCTION_IMAGE:?defina PRODUCTION_IMAGE}
+    restart: unless-stopped
+    ports:
+      - "${PRODUCTION_GATEWAY:?defina PRODUCTION_GATEWAY}:${PRODUCTION_PORT:?defina PRODUCTION_PORT}:80"
