@@ -1,0 +1,11 @@
+services:
+  app:
+    image: dp-analyser:release-20261211-201000
+    restart: unless-stopped
+    networks:
+      proxy:
+        aliases: [dp-prod]
+networks:
+  proxy:
+    external: true
+    name: prod_proxy

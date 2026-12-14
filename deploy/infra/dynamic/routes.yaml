@@ -1,0 +1,28 @@
+http:
+  routers:
+    dp-prod:
+      rule: Host(`dp.cognilux.cloud`)
+      entryPoints: [websecure]
+      service: dp-prod
+      tls:
+        certResolver: le
+    dp-staging:
+      rule: Host(`dp-staging.cognilux.cloud`)
+      entryPoints: [websecure]
+      service: dp-staging
+      middlewares: [staging-auth]
+      tls:
+        certResolver: le
+  middlewares:
+    staging-auth:
+      basicAuth:
+        usersFile: /etc/traefik/secrets/staging.htpasswd
+  services:
+    dp-prod:
+      loadBalancer:
+        servers:
+          - url: http://dp-prod:80
+    dp-staging:
+      loadBalancer:
+        servers:
+          - url: http://dp-staging:80

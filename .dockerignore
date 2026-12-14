@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+*.pdf
+*.PDF
+openspec
+.agents
+test-results
+playwright-report
