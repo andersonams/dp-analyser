@@ -10,11 +10,16 @@ python3 "$DEPLOY_ROOT/scripts/validate-config.py"
 if [[ $environment == staging ]]; then account=dp-staging; variable=STAGING_IMAGE; project=dp-staging; directory=staging; gateway=$STAGING_GATEWAY; port=$STAGING_PORT
 else account=dp-producao; variable=PRODUCTION_IMAGE; project=dp-producao; directory=production; gateway=$PRODUCTION_GATEWAY; port=$PRODUCTION_PORT; fi
 old_image=${!variable}
+[[ ${API_IMAGE:-} =~ ^[a-zA-Z0-9][a-zA-Z0-9._/:@-]*$ && "$API_IMAGE" != *replace-me* ]] || { echo 'Configure API_IMAGE com uma imagem válida.' >&2; exit 1; }
 [[ $(grep -c "^${variable}=" "$CONFIG_FILE") -eq 1 ]] || { echo "Campo $variable ausente ou duplicado." >&2; exit 1; }
 compose_file="$RUNTIME_ROOT/rootless/$directory/compose.yaml"
 if ! user_docker "$account" docker image inspect "$image" >/dev/null 2>&1; then
   if ! docker image inspect "$image" >/dev/null 2>&1; then docker pull "$image"; fi
   docker image save "$image" | user_docker "$account" docker load
+fi
+if ! user_docker "$account" docker image inspect "$API_IMAGE" >/dev/null 2>&1; then
+  if ! docker image inspect "$API_IMAGE" >/dev/null 2>&1; then docker pull "$API_IMAGE"; fi
+  docker image save "$API_IMAGE" | user_docker "$account" docker load
 fi
 apply_image() {
   user_docker "$account" env "$variable=$1" docker compose --env-file "$CONFIG_FILE" -p "$project" -f "$compose_file" up -d --no-build

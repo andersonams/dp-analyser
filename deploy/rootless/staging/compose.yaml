@@ -1,7 +1,39 @@
 services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file:
+      - path: /home/dp-staging/.config/dp-analyser.env
+        required: false
+    environment:
+      POSTGRES_USER: dp
+      POSTGRES_DB: dp
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dp -d dp"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  api:
+    image: ${API_IMAGE:?defina API_IMAGE}
+    restart: unless-stopped
+    env_file:
+      - path: /home/dp-staging/.config/dp-analyser.env
+        required: false
+    environment:
+      PGHOST: db
+      PGUSER: dp
+      PGDATABASE: dp
+      APP_ORIGIN: https://${STAGING_DOMAIN:?defina STAGING_DOMAIN}
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
   app:
     image: ${STAGING_IMAGE:?defina STAGING_IMAGE}
     restart: unless-stopped
     mem_limit: 128m
     ports:
       - "${STAGING_GATEWAY:?defina STAGING_GATEWAY}:${STAGING_PORT:?defina STAGING_PORT}:80"
+volumes:
+  postgres_data:

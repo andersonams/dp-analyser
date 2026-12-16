@@ -62,6 +62,11 @@ systemctl enable cognilux-private-traefik.service
 infra_compose up -d --no-deps traefik
 for account in dp-staging dp-producao; do
   useradd -m -U -s /bin/bash "$account"
+  install -d -o "$account" -g "$account" -m 700 "/home/$account/.config"
+  db_password=$(openssl rand -hex 32)
+  (umask 077; printf 'POSTGRES_PASSWORD=%s\nPGPASSWORD=%s\n' "$db_password" "$db_password" > "/home/$account/.config/dp-analyser.env")
+  chown "$account:$account" "/home/$account/.config/dp-analyser.env"
+  unset db_password
   loginctl enable-linger "$account"
   uidnum=$(id -u "$account")
   for attempt in {1..30}; do [[ -S "/run/user/$uidnum/bus" ]] && break; sleep 1; done
