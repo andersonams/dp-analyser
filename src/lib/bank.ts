@@ -1,7 +1,8 @@
 import { parsePage, type Item, type Row, type Diagnostic } from './analysis'
+import { normalizeCpf } from '../../shared/cpf'
 
-export interface BankPerson { company: string; role: string; admission: string; name: string; page: number; periodEnd: string; balance: string; rows: BankRow[] }
-export interface BankRow extends Row { reason: string }
+export interface BankPerson { company: string; cpf: string | null; role: string; admission: string; name: string; page: number; periodEnd: string; balance: string; rows: BankRow[] }
+export interface BankRow extends Row { reason: string; schedule: string[] | null }
 const x = (item: Item) => item.transform[4]!
 const y = (item: Item) => item.transform[5]!
 const sameLine = (a: Item, b: Item) => Math.abs(y(a) - y(b)) < 3
@@ -11,6 +12,9 @@ export function parseBankPage(items: Item[], page: number): { person: BankPerson
   if (!parsed.rows.length) return { person: null, diagnostics: parsed.diagnostics }
   const companyLabel = items.find(item => item.str.trim() === 'Empresa:')
   const company = companyLabel ? items.filter(item => sameLine(item, companyLabel) && x(item) > x(companyLabel) + 45 && x(item) < 325).map(item => item.str.trim()).join(' ').trim() : ''
+  const cpfLabel = items.find(item => item.str.trim() === 'CPF:')
+  const cpfText = cpfLabel ? items.filter(item => sameLine(item, cpfLabel) && x(item) > x(cpfLabel) && x(item) < 350).map(item => item.str).join(' ').match(/\d{3}\.?\d{3}\.?\d{3}[-.]?\d{2}/)?.[0] ?? '' : ''
+  const cpf = normalizeCpf(cpfText)
   const roleLabel = items.find(item => item.str.trim() === 'Cargo:')
   const departmentLabel = items.find(item => item.str.trim() === 'Depart.:')
   const role = roleLabel ? items.filter(item => sameLine(item, roleLabel) && x(item) > x(roleLabel) + 30 && x(item) < (departmentLabel && sameLine(departmentLabel, roleLabel) ? x(departmentLabel) : 350)).map(item => item.str.trim()).filter(Boolean).join(' ') : ''
@@ -39,9 +43,9 @@ export function parseBankPage(items: Item[], page: number): { person: BankPerson
     if (!reason && row.punches.length === 0 && !row.observation && (charge || schedule)) reason = 'Dia de trabalho sem batidas ou justificativa'
     if (!reason && row.punches.length === 0 && !row.observation && !charge && !schedules.length) reason = 'Escala indisponível para identificar folga'
     if (!reason && row.punches.length === 0 && row.observation && !/home office|confraterniza|feriado|férias|atestado|abonad/i.test(row.observation)) reason = 'Justificativa requer conferência'
-    return { ...row, reason }
+    return { ...row, reason, schedule: scheduleTimes.length ? (scheduleText?.match(/\d{2}:\d{2}/g) ?? []) : null }
   })
-  return { person: { company, role, admission, name: parsed.rows[0]!.name, page, periodEnd: period, balance, rows }, diagnostics: parsed.diagnostics }
+  return { person: { company, cpf, role, admission, name: parsed.rows[0]!.name, page, periodEnd: period, balance, rows }, diagnostics: parsed.diagnostics }
 }
 
 export const normalizeName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase()

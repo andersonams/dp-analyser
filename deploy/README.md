@@ -36,6 +36,10 @@ Em uma máquina de build com Docker e acesso autenticado ao registry:
 
 Use uma tag única por build ou, preferencialmente, o digest retornado pelo registry. Não coloque dados privados na imagem de um pacote público. O build copia apenas o resultado compilado para a imagem final; os PDFs de teste locais não devem ser publicados. O VPS precisa conseguir fazer pull da imagem. Alternativamente, uma imagem salva pode ser carregada manualmente no Docker principal antes de executar o deploy.
 
+Construa também a imagem da API com `bash deploy/scripts/build-api-image.sh ghcr.io/USUARIO/dp-analyser-api:REVISAO --push` e informe sua referência em `API_IMAGE`. Cada ambiente tem seu próprio volume PostgreSQL e um arquivo privado em `/home/dp-staging/.config/dp-analyser.env` ou `/home/dp-producao/.config/dp-analyser.env`. O provisionamento novo gera as senhas do banco; em instalações existentes, crie esses arquivos com acesso restrito e valores idênticos em `POSTGRES_PASSWORD` e `PGPASSWORD`. Para provisionar o primeiro usuário, acrescente `BOOTSTRAP_EMAIL`, `BOOTSTRAP_PASSWORD` (mínimo 12 caracteres) e `BOOTSTRAP_COMPANY` antes de iniciar a API. Essas configurações não devem ser adicionadas ao Git.
+
+O comando administrativo `npx tsx server/provision-user.ts` dentro do container da API associa outro usuário a uma empresa usando as variáveis `PROVISION_EMAIL`, `PROVISION_PASSWORD` e `PROVISION_COMPANY_ID`. Para usuário já existente, a senha não é alterada. Forneça os valores por um mecanismo privado do ambiente, evitando histórico de shell e argumentos visíveis a outros usuários.
+
 ## 2. Configurar o VPS novo
 
 ```bash
@@ -92,6 +96,8 @@ Acesse `https://portainer.cognilux.cloud` conectado à tailnet. No Portainer, co
 O Traefik fornece o HTTPS no domínio privado; o Portainer mantém sua porta 9443 disponível somente em loopback. O Netdata permanece no loopback, na porta 19999; pode ser acessado por túnel SSH até que um acesso privado específico seja configurado. Agents e Portainer compartilham um segredo e uma rede interna; o Docker principal e o Portainer ainda são componentes privilegiados.
 
 ## Backup e recuperação
+
+O backup da infraestrutura abaixo não inclui os bancos das importações. Faça também um dump de cada ambiente, usando o Compose e o daemon rootless correspondentes: `docker compose -p dp-staging -f /opt/cognilux/rootless/staging/compose.yaml exec -T db pg_dump -U dp -d dp -Fc > dp-staging.dump`. O arquivo contém dados pessoais e deve ser protegido e copiado para fora do servidor. Para ensaiar a restauração, crie uma base separada com `createdb -U dp dp_restore_test` dentro do container do banco e alimente `pg_restore -U dp -d dp_restore_test` com o dump; confira os dados antes de remover a base de teste. Repita para produção com seu próprio daemon e Compose. A restauração do banco de produção exige planejamento e não deve substituir uma base existente sem backup.
 
 Faça backups regulares externos e criptografados. O comando abaixo faz uma cópia **offline** da configuração em `/opt/cognilux`, dos segredos, dos certificados do Traefik e do banco de dados do Portainer:
 

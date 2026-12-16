@@ -8,15 +8,19 @@ it('extrai todas as páginas e saldos do espelho de referência', async () => {
   const pdf = await getDocument({ data: new Uint8Array(readFileSync('artefacts/INCORPORAÇÃO.pdf')) }).promise
   expect(pdf.numPages).toBe(45)
   let rows = 0
+  const cpfs = new Set<string>()
   for (let page = 1; page <= pdf.numPages; page++) {
     const content = await (await pdf.getPage(page)).getTextContent()
     const result = parseBankPage(content.items.filter((item): item is typeof item & Item => 'str' in item), page)
     expect(result.diagnostics, `página ${page}`).toEqual([])
     expect(result.person?.balance, `página ${page}`).toMatch(/^-?\d+:\d{2}$/)
+    expect(result.person?.cpf, `página ${page}`).toMatch(/^\d{11}$/)
+    cpfs.add(result.person!.cpf!)
     if (page === 1) expect(result.person?.balance).toBe('-01:35')
     rows += result.person?.rows.length ?? 0
   }
   expect(rows).toBe(225)
+  expect(cpfs.size).toBe(45)
 })
 
 it('classifica as situações diárias usando carga e justificativa', async () => {
