@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { readPdf } from '../lib/pdf'
-import { classify, parsePage, checkIdentities, type Row, type Diagnostic, type Category } from '../lib/analysis'
+import type { Row, Diagnostic, Category } from '../lib/analysis'
 
-const rows = ref<Row[]>([])
+const rows = ref<(Row & { category: Category, minutes: number | null, reason: string })[]>([])
 const diagnostics = ref<Diagnostic[]>([])
 const busy = ref(false)
 const loaded = ref(false)
 const error = ref('')
 const filter = ref('all')
 const labels: Record<Category, string> = { less: 'Menos de 1h', equal: 'Exatamente 1h', more: 'Mais de 1h', review: 'Revisar', empty: 'Sem batidas registradas', failure: 'Falha de leitura' }
-const results = computed(() => rows.value.map(row => ({ ...row, ...classify(row) })))
+const results = computed(() => rows.value)
 const visible = computed(() => filter.value === 'all' ? results.value : results.value.filter(row => row.category === filter.value))
 const count = (category: Category) => results.value.filter(row => row.category === category).length
 async function selectFile(event: Event) {
@@ -18,11 +17,10 @@ async function selectFile(event: Event) {
   if (!file) return
   rows.value = []; diagnostics.value = []; loaded.value = false; error.value = ''; filter.value = 'all'; busy.value = true
   try {
-    await readPdf(file, (items, page) => {
-      const result = parsePage(items, page)
-      rows.value.push(...result.rows); diagnostics.value.push(...result.diagnostics)
-    }, page => diagnostics.value.push({ page, reason: 'Não foi possível ler o texto da página' }))
-    diagnostics.value.push(...checkIdentities(rows.value))
+    const response = await fetch('/api/reports/read/lunch', { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: file })
+    if (!response.ok) throw new Error('Falha de leitura')
+    const result = await response.json()
+    rows.value = result.rows; diagnostics.value = result.diagnostics
     loaded.value = true
     if (!rows.value.length) error.value = 'Falha de leitura do arquivo: nenhuma página foi reconhecida.'
   } catch { error.value = 'Falha de leitura do arquivo: PDF inválido ou inacessível.' }
@@ -32,7 +30,7 @@ async function selectFile(event: Event) {
 <template>
   <main class="page">
     <div class="page-heading"><div><p class="eyebrow">RELATÓRIOS / INTERVALOS</p><h1>Intervalos de almoço</h1><p class="page-description">Analise a duração dos intervalos registrados no espelho de ponto.</p></div></div>
-    <section class="upload-card"><div class="upload-icon" aria-hidden="true">⇧</div><div class="upload-content"><label for="pdf">Espelho de ponto em PDF</label><p>Selecione o arquivo para iniciar a análise. O processamento é local.</p><input id="pdf" type="file" accept="application/pdf" @change="selectFile"></div></section>
+    <section class="upload-card"><div class="upload-icon" aria-hidden="true">⇧</div><div class="upload-content"><label for="pdf">Espelho de ponto em PDF</label><p>O arquivo é enviado para leitura e descartado após o processamento.</p><input id="pdf" type="file" accept="application/pdf" @change="selectFile"></div></section>
     <p v-if="busy" class="notice" role="status">Analisando páginas…</p>
     <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
     <section v-if="loaded && diagnostics.length" class="notice notice-warning" role="alert">

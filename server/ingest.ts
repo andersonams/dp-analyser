@@ -3,7 +3,7 @@ import type { PoolClient } from 'pg'
 import { normalizeCpf } from '../shared/cpf.js'
 
 type Row = { registration: string, name: string, date: string, page: number, punches: string[], observation: string, issue?: string, schedule: string[] | null }
-export type Person = { company: string, cpf?: string | null, name: string, page: number, periodEnd: string, balance: string, rows: Row[] }
+export type Person = { company: string, cpf?: string | null, name: string, page: number, periodEnd: string, balance: string, rows: Row[], openingBalance?: { date: string, value: string, periodStart: string, periodTotal: string | null } | null }
 const iso = (date: string) => date.split('/').reverse().join('-')
 const minutes = (time: string) => { const [h, m] = time.split(':').map(Number); return h! * 60 + m! }
 const balanceMinutes = (balance: string) => { const sign = balance.startsWith('-') ? -1 : 1; const [h, m] = balance.replace(/^-/, '').split(':').map(Number); return sign * (h! * 60 + m!) }
@@ -55,12 +55,12 @@ export async function ingest(client: PoolClient, companyId: string, importId: st
       const status = versions.rowCount === 0 ? 'new' : versions.rowCount! > 1 ? 'uncertain' : equal ? 'equal' : 'different'
       const versionId = equal?.id ?? randomUUID()
       if (!equal) await client.query('INSERT INTO fact_versions(id,company_id,fact_id,fingerprint,content) VALUES($1,$2,$3,$4,$5)', [versionId, companyId, factId, fingerprint, content])
-      await client.query('INSERT INTO sources(id,company_id,import_id,version_id,page,source_date,status,previous_version_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (import_id,version_id,page) DO NOTHING', [randomUUID(), companyId, importId, versionId, page, civilDate, status, !equal && versions.rowCount === 1 ? versions.rows[0].id : null])
+      await client.query('INSERT INTO sources(id,company_id,import_id,version_id,page,source_date,status,previous_version_id,base_publication_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,(SELECT publication_id FROM current_published_facts WHERE company_id=$2 AND fact_id=$9)) ON CONFLICT (import_id,version_id,page) DO NOTHING', [randomUUID(), companyId, importId, versionId, page, civilDate, status, !equal && versions.rowCount === 1 ? versions.rows[0].id : null, factId])
     }
     for (const row of person.rows) {
       if (row.issue || !/^\d{2}\/\d{2}\/\d{4}$/.test(row.date)) continue
       await save('journey', iso(row.date), row.page, { punches: row.punches.map(minutes), observation: row.observation, schedule: row.schedule?.map(minutes) ?? null })
     }
-    if (person.periodEnd && person.balance) await save('balance', iso(person.periodEnd), person.page, { minutes: balanceMinutes(person.balance), sign: person.balance.startsWith('-') ? -1 : 1 })
+    if (person.periodEnd && person.balance) await save('balance', iso(person.periodEnd), person.page, { minutes: balanceMinutes(person.balance), sign: person.balance.startsWith('-') ? -1 : 1, ...(person.openingBalance ? { openingBalance: { date: iso(person.openingBalance.date), minutes: balanceMinutes(person.openingBalance.value), periodStart: iso(person.openingBalance.periodStart), periodTotal: person.openingBalance.periodTotal === null ? null : balanceMinutes(person.openingBalance.periodTotal) } } : {}) })
   }
 }

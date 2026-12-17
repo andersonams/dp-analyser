@@ -29,3 +29,20 @@ it('compara todas as linhas com Poppler', async () => {
   expect(total).toBe(1300)
   expect(counts).toEqual([727,27,22,8,516])
 }, 30000)
+
+it('confere todas as páginas do espelho com colunas variáveis', async () => {
+  const path = 'artefacts/Espelho de ponto20261216_142634.pdf'
+  const pdf = await getDocument({ data: new Uint8Array(readFileSync(path)) }).promise
+  const pages = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' }).split('\f')
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const content = await (await pdf.getPage(p)).getTextContent()
+    const parsed = parsePage(content.items.filter((i): i is typeof i & Item => 'str' in i), p)
+    expect(parsed.diagnostics, `página ${p}`).toEqual([])
+    const rows = pages[p - 1]!.split('\n').filter(line => /^\s*\d\d\/\d\d\s+(Seg|Ter|Qua|Qui|Sex|Sab|Dom|Fer)/.test(line))
+    expect(parsed.rows.length, `página ${p}`).toBe(rows.length)
+    for (let i = 0; i < rows.length; i++) {
+      const punches = rows[i]!.slice(18, 52).match(/\b\d\d:\d\d\b/g) ?? []
+      expect(parsed.rows[i]!.punches, `página ${p} linha ${i + 1}`).toEqual(punches)
+    }
+  }
+}, 30000)

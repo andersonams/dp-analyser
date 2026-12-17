@@ -4,6 +4,7 @@ import { migrate } from './migrate.js'
 import { authRoutes, currentUser, ensureSystemUser } from './auth.js'
 import { importRoutes } from './imports.js'
 import { recordRoutes } from './records.js'
+import { publicationRoutes } from './publications.js'
 
 const app = Fastify({ logger: true })
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL })
@@ -12,6 +13,7 @@ await ensureSystemUser(pool)
 authRoutes(app, pool)
 importRoutes(app, pool)
 recordRoutes(app, pool)
+publicationRoutes(app, pool)
 
 app.get('/api/companies', async (request, reply) => {
   const user = await currentUser(pool, request)

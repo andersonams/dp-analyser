@@ -16,11 +16,27 @@ it('extrai todas as páginas e saldos do espelho de referência', async () => {
     expect(result.person?.balance, `página ${page}`).toMatch(/^-?\d+:\d{2}$/)
     expect(result.person?.cpf, `página ${page}`).toMatch(/^\d{11}$/)
     cpfs.add(result.person!.cpf!)
-    if (page === 1) expect(result.person?.balance).toBe('-01:35')
+    if (page === 1) {
+      expect(result.person?.balance).toBe('-01:35')
+      expect(result.person?.periodEnd).toBe('05/12/2026')
+      expect(result.person?.openingBalance).toEqual({ date: '30/11/2026', value: '-01:35', periodStart: '01/12/2026', periodTotal: '00:00' })
+    }
     rows += result.person?.rows.length ?? 0
   }
   expect(rows).toBe(225)
   expect(cpfs.size).toBe(45)
+})
+
+it('não confunde o período do saldo inicial com o corte do espelho', async () => {
+  const pdf = await getDocument({ data: new Uint8Array(readFileSync('artefacts/INCORPORAÇÃO.pdf')) }).promise
+  const content = await (await pdf.getPage(1)).getTextContent()
+  const items = content.items.filter((item): item is typeof item & Item => 'str' in item)
+  const initial = items.find(item => item.str.includes('Saldo Inicial BH'))!
+  const reordered = [initial, ...items.filter(item => item !== initial)]
+  const result = parseBankPage(reordered, 1)
+  expect(result.person?.periodEnd).toBe('05/12/2026')
+  expect(result.person?.openingBalance?.periodStart).toBe('01/12/2026')
+  expect(result.person?.openingBalance?.date).toBe('30/11/2026')
 })
 
 it('classifica as situações diárias usando carga e justificativa', async () => {
@@ -49,5 +65,5 @@ it('diagnostica saldo de rodapé ausente', async () => {
   const pdf = await getDocument({ data: new Uint8Array(readFileSync('artefacts/INCORPORAÇÃO.pdf')) }).promise
   const content = await (await pdf.getPage(1)).getTextContent()
   const items = content.items.filter((item): item is typeof item & Item => 'str' in item && item.str !== 'Banco de Horas (BH)')
-  expect(parseBankPage(items, 1).diagnostics.map(item => item.reason)).toContain('Empresa, saldo do rodapé ou período ausente')
+  expect(parseBankPage(items, 1).diagnostics.map(item => item.reason)).toContain('Saldo de banco de horas não encontrado no rodapé do espelho')
 })

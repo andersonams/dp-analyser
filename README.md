@@ -1,6 +1,6 @@
 # Intervalos de almoço
 
-Aplicação para análise de espelhos de ponto em PDF. O processamento do arquivo selecionado ocorre na memória do navegador.
+Aplicação para análise de espelhos de ponto em PDF. A API processa o arquivo em memória e o descarta após a leitura.
 
 ## Desenvolvimento local
 
@@ -8,7 +8,7 @@ Execute `docker compose up --build` e acesse http://localhost:5173. Node.js não
 
 O código é compartilhado com o contêiner durante o desenvolvimento, e o Vite atualiza a aplicação quando os arquivos mudam. Após alterar as dependências, execute `docker compose up -d --build -V` para recriar o volume de `node_modules` com as dependências da nova imagem.
 
-O PDF selecionado é processado na memória do navegador. O leitor reconhece o layout do espelho de ponto de referência; confira os diagnósticos e as pendências antes de usar os resultados.
+O PDF selecionado é processado em memória pela API e não é armazenado como arquivo. O leitor reconhece o layout do espelho de ponto de referência; confira os diagnósticos e as pendências antes de usar os resultados.
 
 Para desenvolvimento local: `npm ci`, `npm run dev`, `npm run build` e `npx vitest run tests`.
 
