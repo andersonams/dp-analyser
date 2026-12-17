@@ -8,7 +8,7 @@ Permitir ao DP salvar e retomar espelhos estruturados e conciliar sobreposiçõe
 
 ### Requirement: Importação explícita e retomada por empresa
 
-O sistema SHALL oferecer navegação direta para as análises locais e para importações. Após uma prévia local, o DP poderá salvar os dados estruturados em rascunho e consultá-los novamente, com período, origem, página, versão do leitor e diagnósticos. O acesso não exige login até que a autenticação global seja implementada.
+O sistema SHALL receber o PDF na API, extrair e validar os dados e apresentar prévia para salvar um rascunho com período, origem, página, versão do leitor e diagnósticos. O PDF é processado em memória e não é armazenado. O acesso não exige login até que a autenticação global seja implementada.
 
 #### Scenario: Salvar e retomar
 
@@ -22,8 +22,8 @@ O sistema SHALL oferecer navegação direta para as análises locais e para impo
 
 #### Scenario: Análise local
 
-- **WHEN** o DP abre diretamente a rota de almoço ou banco e usa o relatório local
-- **THEN** as análises existentes continuam disponíveis sem transmissão automática do PDF ou de seus dados
+- **WHEN** o DP envia um espelho para importação ou análise de almoço
+- **THEN** a API processa o PDF e retorna dados e diagnósticos; o arquivo não é mantido após o processamento
 
 ### Requirement: Identidade e granularidade dos fatos
 
@@ -72,3 +72,31 @@ O sistema SHALL comparar jornadas por vínculo e data e saldos por vínculo e co
 
 - **WHEN** dois usuários salvam decisões incompatíveis para a mesma revisão
 - **THEN** a segunda gravação sobre versão desatualizada exige nova conferência e preserva a decisão já salva
+
+### Requirement: Classificação do espelho e dos vínculos
+
+O sistema SHALL exigir o tipo Obra ou Incorporação na importação, registrar a classificação e avisar divergências antes de salvar ou publicar uma alteração de tipo.
+
+#### Scenario: Tipo divergente
+
+- **WHEN** uma pessoa já registrada em Obra aparece em um espelho marcado como Incorporação
+- **THEN** o DP vê a divergência e precisa confirmar antes de salvar a mudança
+
+### Requirement: Conferência obrigatória e falhas de leitura
+
+O sistema SHALL exigir a conferência das ocorrências de banco de horas antes da publicação e apresentar separadamente os avisos de leitura, com pessoa e página quando identificadas.
+
+#### Scenario: Confirmação em lote
+
+- **WHEN** há ocorrências pendentes com justificativa
+- **THEN** o DP pode manter os saldos originais dessas ocorrências em uma ação conjunta
+
+#### Scenario: Página sem pessoa identificada
+
+- **WHEN** uma página não pode ser associada a uma pessoa
+- **THEN** o sistema impede sua aprovação e a publicação até que o arquivo seja corrigido e importado novamente
+
+#### Scenario: Saldo ausente em página identificada
+
+- **WHEN** o saldo do rodapé não foi encontrado em uma página reconhecida
+- **THEN** o DP pode aprovar o aviso sabendo que o saldo ausente não será criado e ficará em branco na planilha

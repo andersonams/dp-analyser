@@ -14,3 +14,11 @@
 
 - [x] 3.1 Exibir Finalizar análise com impedimentos e retorno da publicação e criar rota do dashboard com competência, cobertura, indicadores por empresa/vínculo e explicação para valores indisponíveis.
 - [x] 3.2 Validar no navegador que o rascunho da segunda semana preserva a primeira publicação e que o sucesso da finalização já exibe os novos números. Conferir drill-down até a página do espelho, estado vazio e permanência de dados válidos após falha.
+
+## 4. Complementos implementados
+
+- [x] 4.1 Centralizar leitura, extração e validação dos espelhos na API, processando o PDF em memória sem armazená-lo e salvando rascunhos a partir da prévia da API.
+- [x] 4.2 Registrar tipo Obra ou Incorporação, avisar divergências e oferecer filtro no dashboard.
+- [x] 4.3 Exigir conferência de banco de horas e revisão de avisos, com ações em lote e proteção contra páginas sem identificação.
+- [x] 4.4 Disponibilizar análise individual, busca, ordenação, paginação e exportação dos saldos publicados por tipo, incluindo variações disponíveis.
+- [x] 4.5 Substituir a tela antiga de banco de horas pelo dashboard e redirecionar seu endereço anterior.

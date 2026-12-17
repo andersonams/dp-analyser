@@ -8,7 +8,7 @@ Permitir ao DP revisar ausências de marcação de almoço e emitir o relatório
 
 ### Requirement: Revisão diária em tela própria
 
-O sistema SHALL oferecer uma tela de banco de horas separada da análise de almoço, receber o espelho localmente e indicar funcionário, data, página, batidas, justificativa disponível e motivo de cada pendência.
+O sistema SHALL incluir na revisão da importação uma etapa de banco de horas que indique funcionário, data, página, batidas, justificativa disponível e motivo de cada pendência.
 
 #### Scenario: Jornada com batidas
 
@@ -24,21 +24,21 @@ O sistema SHALL oferecer uma tela de banco de horas separada da análise de almo
 
 - **WHEN** uma linha legível está vazia em um dia de trabalho e o espelho não registra justificativa
 - **THEN** o sistema sinaliza o dia
-- **AND** folgas identificadas e dias vazios com justificativa reconhecida dispensam confirmação
+- **AND** folgas identificadas dispensam confirmação; ocorrências com justificativa são apresentadas quando requerem conferência
 
 ### Requirement: Confirmação individual
 
-O sistema SHALL oferecer apenas a ação de confirmação da situação, rotulada “Manter saldo original”, para cada pendência. A confirmação preserva batidas e saldo e resolve somente aquela ocorrência.
+O sistema SHALL permitir manter o saldo original individualmente e em lote para ocorrências com justificativa. A confirmação preserva batidas e saldo e resolve apenas as ocorrências selecionadas.
 
 #### Scenario: Saída antecipada conferida
 
 - **WHEN** o DP confirma uma linha sinalizada após conferir a saída antecipada
 - **THEN** a linha aparece como confirmada e deixa de contar entre as pendências abertas
-- **AND** o relatório continua bloqueado enquanto restar outra pendência aberta
+- **AND** a publicação continua bloqueada enquanto restar outra pendência aberta
 
 ### Requirement: Emissão da planilha
 
-O sistema SHALL liberar Gerar planilha quando todas as ocorrências do arquivo atual estiverem resolvidas e os dados necessários forem legíveis e conciliados. Deve gerar planilha XLSX compatível com LibreOffice com as colunas do modelo e os dados do espelho, incluindo o saldo assinado do rodapé por pessoa.
+O sistema SHALL gerar no dashboard uma planilha XLSX dos saldos publicados, em abas por tipo, incluindo o saldo assinado do rodapé e as variações disponíveis. A publicação depende da revisão das ocorrências e dos avisos de leitura.
 
 #### Scenario: Saldo do rodapé diferente do total
 
@@ -47,10 +47,10 @@ O sistema SHALL liberar Gerar planilha quando todas as ocorrências do arquivo a
 
 #### Scenario: Falha na conciliação
 
-- **WHEN** faltar saldo, houver leitura incerta de uma linha necessária ou houver pessoas duplicadas ou períodos divergentes no espelho
-- **THEN** o sistema informa a causa e bloqueia a emissão do demonstrativo incorreto
+- **WHEN** houver leitura não resolvida ou uma página sem pessoa identificada no espelho
+- **THEN** o sistema informa a causa e bloqueia a publicação enquanto houver pendência impeditiva
 
 #### Scenario: Novo arquivo
 
-- **WHEN** o DP substitui o espelho em revisão
-- **THEN** a tela descarta as confirmações anteriores e determina a disponibilidade da emissão pelos resultados do novo arquivo
+- **WHEN** o DP envia uma nova leitura do espelho em revisão
+- **THEN** as confirmações relativas à leitura anterior não resolvem automaticamente os avisos ou ocorrências da nova leitura

@@ -55,3 +55,30 @@ O sistema SHALL persistir os indicadores por vínculo e empresa, incluindo posi�
 
 - **WHEN** uma publicação corrige um saldo em corte anterior à última coleta
 - **THEN** são recalculados os indicadores dependentes, inclusive no mês seguinte quando aplicável, preservando a origem anterior e a data mais recente de cobertura
+
+### Requirement: Consulta e detalhamento por pessoa
+
+O dashboard SHALL ser a página inicial, permitir filtrar por empresa, competência e tipo, buscar, ordenar e paginar pessoas, e abrir uma análise individual com origem dos dados. O filtro inicial de tipo deve incluir todos.
+
+#### Scenario: Ordenação e análise individual
+
+- **WHEN** o DP ordena pelos maiores aumentos ou quedas e seleciona uma pessoa
+- **THEN** encontra seus saldos, variações disponíveis e dados de origem na análise individual
+
+### Requirement: Base mensal e saldo do espelho
+
+O sistema SHALL usar o saldo acumulado publicado no último corte da pessoa e calcular variações por diferença entre posições comparáveis, sem somar saldos de importações. A base mensal pode ser um fechamento publicado ou saldo inicial elegível do espelho.
+
+#### Scenario: Base do espelho e total do período
+
+- **WHEN** o saldo inicial do espelho representa o fechamento do mês anterior e o saldo final é comparável
+- **THEN** a variação mensal corresponde à diferença entre as posições, com indicação da base; eventual divergência com o total do período é sinalizada
+
+### Requirement: Exportação de saldos publicados
+
+O sistema SHALL gerar XLSX com abas de Obra e Incorporação a partir dos dados publicados da competência, contendo BH, variação desde a coleta anterior e variação mensal; campos sem informação permanecem vazios.
+
+#### Scenario: Filtro e exportação
+
+- **WHEN** o DP gera a planilha com um tipo selecionado no dashboard
+- **THEN** a planilha inclui os saldos publicados de todos os tipos em suas respectivas abas, independentemente do filtro
